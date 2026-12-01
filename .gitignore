@@ -1,0 +1,6 @@
+.venv/
+.cache/
+__pycache__/
+*.py[cod]
+*.safetensors
+Qwen3-VL-2B-Instruct
