@@ -1,0 +1,9 @@
+gym-hil @ git+https://github.com/huggingface/gym-hil.git@b037a86dff24740f795aa04fc8ee94146a43756d
+lerobot[dataset,topreward] @ git+https://github.com/huggingface/lerobot.git@f5c9bc02137c331b009eccd44ece6f11b62187a8
+torch==2.11.0
+torchvision==0.26.0
+transformers==5.5.4
+mujoco==3.8.1
+imageio==2.38.1
+imageio-ffmpeg==0.8.0
+matplotlib==3.10.9

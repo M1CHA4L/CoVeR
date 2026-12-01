@@ -1,0 +1,9 @@
+{
+  "historical_clips": 12,
+  "audit_clip": "clips/2_partial_lift.mp4",
+  "audit_y_n": "N",
+  "revoked": 1,
+  "restored": 0,
+  "false_positives_before": 5,
+  "false_positives_after": 4
+}

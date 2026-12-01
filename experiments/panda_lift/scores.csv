@@ -1,0 +1,13 @@
+clip,case,position_id,oracle_success,oracle_ever_success,final_lift_cm,peak_lift_cm,topreward_log_p_true,seconds
+clips/0_held.mp4,held,0,1,1,17.876,17.876,-14.625006,4.119
+clips/0_empty_gripper.mp4,empty_gripper,0,0,0,-0.011,-0.011,-15.000006,0.193
+clips/0_partial_lift.mp4,partial_lift,0,0,0,5.889,5.889,-14.875006,0.19
+clips/0_dropped.mp4,dropped,0,0,1,-0.011,17.876,-15.125005,0.196
+clips/1_held.mp4,held,1,1,1,17.877,17.877,-13.875009,0.194
+clips/1_empty_gripper.mp4,empty_gripper,1,0,0,-0.011,-0.011,-15.750005,0.198
+clips/1_partial_lift.mp4,partial_lift,1,0,0,5.892,5.892,-14.125009,0.199
+clips/1_dropped.mp4,dropped,1,0,1,-0.011,17.877,-14.750006,0.198
+clips/2_held.mp4,held,2,1,1,17.876,17.876,-15.000007,0.202
+clips/2_empty_gripper.mp4,empty_gripper,2,0,0,-0.011,-0.011,-16.812504,0.192
+clips/2_partial_lift.mp4,partial_lift,2,0,0,5.89,5.89,-14.000009,0.198
+clips/2_dropped.mp4,dropped,2,0,1,-0.011,17.876,-15.250006,0.197

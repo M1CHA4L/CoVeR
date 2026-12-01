@@ -4,3 +4,4 @@ __pycache__/
 *.py[cod]
 *.safetensors
 Qwen3-VL-2B-Instruct
+/experiments/panda_lift/clips/
