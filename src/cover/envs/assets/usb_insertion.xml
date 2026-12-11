@@ -1,0 +1,69 @@
+<mujoco model="Panda USB insertion">
+  <include file="panda.xml"/>
+  <option timestep=".002" integrator="implicitfast"/>
+  <statistic center=".42 0 .16" extent=".52"/>
+  <visual>
+    <headlight ambient=".35 .35 .35" diffuse=".40 .40 .40"/>
+    <quality offsamples="0" shadowsize="2048"/>
+    <map znear=".003"/>
+  </visual>
+  <default>
+    <default class="port">
+      <geom type="box" contype="4" conaffinity="2" material="socket_metal"
+            friction=".4 .003 .0001" solref=".004 1" solimp=".97 .995 .0002"/>
+    </default>
+    <default class="plug">
+      <geom type="box" contype="2" conaffinity="4" friction=".4 .003 .0001"
+            solref=".004 1" solimp=".97 .995 .0002"/>
+    </default>
+    <default class="trim">
+      <geom type="box" contype="0" conaffinity="0" mass="0"/>
+    </default>
+  </default>
+  <asset>
+    <material name="socket_metal" rgba=".62 .66 .69 1" specular=".55" shininess=".55"/>
+    <material name="plug_metal" rgba=".83 .82 .75 1" specular=".55" shininess=".55"/>
+    <material name="plastic" rgba=".085 .125 .15 1" specular=".25" shininess=".3"/>
+    <material name="pcb" rgba=".045 .28 .19 1" specular=".17" shininess=".2"/>
+  </asset>
+  <worldbody>
+    <geom name="floor" type="plane" size="2 2 .02" rgba=".29 .31 .32 1"/>
+    <light pos=".53 -.21 .45" dir="-.1 .35 -1" diffuse=".85 .82 .78" specular=".4 .4 .4" castshadow="true"/>
+    <light pos=".38 .20 .24" dir=".2 -.4 -1" diffuse=".36 .43 .50" castshadow="false"/>
+    <camera name="front" pos=".520 -.086 .084" mode="targetbody" target="socket" fovy="31"/>
+    <camera name="side" pos=".415 .034 .064" mode="targetbody" target="socket" fovy="30"/>
+
+    <!-- Rectangular USB-A envelope. Local +z points along the insertion axis for both sites. -->
+    <body name="socket" mocap="true" pos=".490 0 .045" quat="0 1 0 0">
+      <site name="socket_mouth" size=".0003" group="4" rgba="0 0 0 0"/>
+      <!-- The four solid walls leave a 13.6 x 5.8 mm aperture; the backstop is 12 mm behind it. -->
+      <geom name="port_left"  class="port" pos="-.0114 0 .006" size=".0046 .012 .006"/>
+      <geom name="port_right" class="port" pos=".0114 0 .006" size=".0046 .012 .006"/>
+      <geom name="port_near"  class="port" pos="0 -.00745 .006" size=".0068 .00455 .006"/>
+      <geom name="port_far"   class="port" pos="0 .00745 .006" size=".0068 .00455 .006"/>
+      <geom name="port_backstop" class="port" pos="0 0 .013" size=".016 .012 .001" rgba=".06 .07 .09 1"/>
+      <geom class="trim" pos="0 0 .015" size=".029 .021 .001" material="pcb"/>
+      <geom class="trim" pos="0 0 .031" size=".025 .017 .014" material="plastic"/>
+      <geom class="trim" type="cylinder" pos="-.023 -.015 .0138" size=".0018 .0003" material="socket_metal"/>
+      <geom class="trim" type="cylinder" pos=".023 .015 .0138" size=".0018 .0003" material="socket_metal"/>
+    </body>
+    <body name="usb_plug" pos=".490 0 .078" quat="0 1 0 0">
+      <freejoint name="plug_free"/>
+      <!-- The shell uses its outer collision envelope; the housing can touch the gripper pads. -->
+      <geom name="plug_housing" class="plug" pos="0 0 -.002" size=".0087 .0052 .011"
+            mass=".016" conaffinity="5" material="plastic"/>
+      <geom name="plug_shell" class="plug" pos="0 0 .015" size=".006 .00225 .006"
+            mass=".004" material="plug_metal"/>
+      <!-- Stamping marks on the broad sides retain a depth cue when the shell is partly visible. -->
+      <geom class="trim" pos="-.003 .00226 .0169" size=".0011 .00003 .0011" rgba=".20 .20 .19 1"/>
+      <geom class="trim" pos=".003 .00226 .0169" size=".0011 .00003 .0011" rgba=".20 .20 .19 1"/>
+      <geom class="trim" pos="-.003 -.00226 .0169" size=".0011 .00003 .0011" rgba=".20 .20 .19 1"/>
+      <geom class="trim" pos=".003 -.00226 .0169" size=".0011 .00003 .0011" rgba=".20 .20 .19 1"/>
+      <site name="plug_tip" pos="0 0 .021" size=".0003" group="4" rgba="0 0 0 0"/>
+    </body>
+  </worldbody>
+  <equality>
+    <weld name="pregrasp" body1="base" body2="usb_plug" relpose="0 0 .145 1 0 0 0"
+          torquescale=".04" solref=".004 1" solimp=".99 .999 .0002"/>
+  </equality>
+</mujoco>

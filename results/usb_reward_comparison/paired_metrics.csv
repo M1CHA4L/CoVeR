@@ -1,0 +1,9 @@
+seed,arm,stable_episode,stable_env_steps,stable_online_s,cold_start_to_stable_s,preparation_s,audit_labels_until_stable,audit_labels_full_run,first_reward_fp,final_replay_fp,first_reward_fn,final_replay_fn,training_successes,fresh_at_stable,fresh_at_final
+19,static_resnet,70,1750,29.579125668000415,47.351,16.593,0,0,3,3,0,0,28,32,32
+19,cover,45,1125,22.08183824600019,24.001,0.584,25,35,10,1,0,0,26,32,32
+23,static_resnet,,,,,16.593,,0,1,1,0,0,21,,32
+23,cover,55,1375,27.23603915000058,28.887,0.323,22,34,4,0,0,0,20,32,32
+29,static_resnet,70,1750,29.871989835999557,47.642,16.593,0,0,1,1,0,0,22,32,32
+29,cover,65,1625,32.44617110699983,34.107,0.327,28,31,5,0,1,0,20,32,32
+31,static_resnet,45,1125,19.30516833799993,37.076,16.593,0,0,3,3,0,0,28,32,32
+31,cover,50,1250,24.75854001799962,26.416,0.323,21,34,6,1,2,0,18,32,32

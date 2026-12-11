@@ -4,6 +4,7 @@ import random
 from copy import deepcopy
 
 import gymnasium as gym
+import imageio.v3 as iio
 import mujoco
 import numpy as np
 import torch
@@ -15,15 +16,17 @@ from lerobot.rl.algorithms.sac.configuration_sac import SACAlgorithmConfig
 from lerobot.rl.algorithms.sac.sac_algorithm import SACAlgorithm
 from lerobot.rl.buffer import ReplayBuffer
 
+from cover.lighting_utils import apply_lighting, capture_base_lighting, fit_normal_classifier
+from cover.risk_verify import OnlineFalsePositiveRisk, RiskAwareRewards
+from cover.verify import VerifiedRewards
+from cover.visual_features import FrozenVideoFeatures, positive_anchors
 from record import GymRenderingSpec, POSITIONS
-from risk_verify import OnlineFalsePositiveRisk, RiskAwareRewards
 from score import ROOT, VideoScorer
-from verify import VerifiedRewards
-from visual_features import FrozenVideoFeatures, positive_anchors
 
 
 DECISIONS = 5
 OBS_KEY = "observation.state"
+HELD_OUT_POSITIONS = tuple((x, y) for x in (0.47, 0.48, 0.49) for y in (-0.04, 0.02, 0.04))
 
 
 class PilotSACAlgorithm(SACAlgorithm):
@@ -48,7 +51,9 @@ def observe(env, phase):
     return {OBS_KEY: torch.tensor([[phase / DECISIONS, tcp_height * 4, gripper]], dtype=torch.float32)}
 
 
-def run_rollout(env, position, policy, scorer, threshold, *, embed=None, force_random=False, deterministic=False):
+def run_rollout(
+    env, position, policy, scorer, threshold, *, embed=None, use_qwen_feature=False, force_random=False, deterministic=False
+):
     env.reset(seed=0)
     env.data.jnt("block").qpos[:2] = position
     mujoco.mj_forward(env.model, env.data)
@@ -58,7 +63,7 @@ def run_rollout(env, position, policy, scorer, threshold, *, embed=None, force_r
     move(env, grasp, 0, 12)
     move(env, grasp, 1, 8)
 
-    frames = [] if scorer is not None else None
+    frames = [] if (scorer is not None or embed is not None or use_qwen_feature) else None
     transitions = []
     peak_lift = 0.0
     for phase in range(DECISIONS):
@@ -83,8 +88,18 @@ def run_rollout(env, position, policy, scorer, threshold, *, embed=None, force_r
 
     success = env._is_success()
     video = np.stack(frames[-15:]) if frames is not None else None
-    score = scorer(video) if scorer is not None else None
-    feature = embed(video) if embed is not None else None
+    qwen_feature = None
+    if scorer is not None and use_qwen_feature:
+        score, qwen_feature = scorer.score_and_feature(video)
+    else:
+        score = scorer(video) if scorer is not None else None
+    resnet_feature = embed(video) if embed is not None else None
+    if use_qwen_feature and embed is not None:
+        feature = (resnet_feature, qwen_feature)
+    elif use_qwen_feature:
+        feature = qwen_feature
+    else:
+        feature = resnet_feature
     claim = int(score > threshold) if score is not None else None
     return transitions, {
         "oracle_success": int(success),
@@ -97,11 +112,18 @@ def run_rollout(env, position, policy, scorer, threshold, *, embed=None, force_r
     }, feature
 
 
-def evaluate(env, policy, scorer, threshold, episode, writer, embed, verifier, risk, hard_risk):
+def evaluate(
+    env, policy, scorer, threshold, episode, writer, embed, verifier, risk, hard_risk,
+    *, positions=POSITIONS, first_position_id=0, classifier=None, use_qwen_feature=False,
+):
     with torch.random.fork_rng(devices=[]):
-        for position_id, position in enumerate(POSITIONS):
-            _, outcomes, feature = run_rollout(env, position, policy, scorer, threshold, embed=embed, deterministic=True)
-            if risk is not None:
+        for position_id, position in enumerate(positions, start=first_position_id):
+            _, outcomes, feature = run_rollout(
+                env, position, policy, scorer, threshold, embed=embed, use_qwen_feature=use_qwen_feature, deterministic=True
+            )
+            if classifier is not None and feature is not None:
+                outcomes["corrected_reward"] = int(classifier.predict_proba(feature) >= 0.5)
+            elif risk is not None:
                 provisional, _, _ = verifier.propose(feature, outcomes["vlm_score"], risk.threshold)
                 outcomes["corrected_reward"] = risk.safe_release(provisional, None) if hard_risk else provisional
             elif verifier is not None:
@@ -111,44 +133,64 @@ def evaluate(env, policy, scorer, threshold, episode, writer, embed, verifier, r
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("arm", choices=("oracle", "vlm", "verify", "verify_relabel", "risk"))
+    parser.add_argument("arm", choices=("oracle", "vlm", "classifier", "verify", "verify_relabel", "risk"))
     parser.add_argument("--threshold", type=float)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     parser.add_argument("--seed", type=int, default=17)
     parser.add_argument("--episodes", type=int, default=100)
     parser.add_argument("--query-start", type=int, default=0)
-    parser.add_argument("--audit-probability", type=float, default=0.10)
+    parser.add_argument("--audit-probability", type=float, help="Random audit floor (default: 0.10 for risk, 0.15 for verify arms)")
+    parser.add_argument("--disable-msaa", action="store_true", help="Disable offscreen multisampling to avoid NVIDIA EGL shadow flicker")
+    parser.add_argument("--held-out-eval", action="store_true", help="At the final checkpoint, evaluate nine held-out positions using oracle labels")
     parser.add_argument("--risk-target", type=float, default=0.05)
     parser.add_argument("--history-interval", type=int, default=10)
     parser.add_argument("--hard-risk", action="store_true")
+    parser.add_argument("--feature-backbone", choices=("resnet10", "qwen_vl"), default="resnet10")
+    parser.add_argument("--gray-width", type=float, default=0.25)
+    parser.add_argument("--fn-step", type=float, default=0.0)
+    parser.add_argument("--lighting-shift", choices=("none", "dim_cool", "bright_warm", "side_shadow", "jitter"), default="none")
+    parser.add_argument("--lighting-shift-episode", type=int, default=40)
     parser.add_argument("--tag", default="")
     args = parser.parse_args()
-    if args.arm != "oracle" and args.threshold is None:
+    if args.arm not in ("oracle", "classifier") and args.threshold is None:
         parser.error("the VLM arm requires a threshold fixed before training")
     if args.hard_risk and args.arm != "risk":
         parser.error("the hard gate requires the risk arm")
+    if args.audit_probability is None:
+        args.audit_probability = 0.10 if args.arm == "risk" else 0.15
     if not (0 < args.audit_probability <= 1 and 0 < args.risk_target < 1):
         parser.error("the audit probability must be positive and the risk target must be between 0 and 1")
 
     torch.set_num_threads(4)
-    scorer = VideoScorer(torch.device(args.device)) if args.threshold is not None else None
-    embed = verifier = risk = None
-    if args.arm.startswith("verify") or args.arm == "risk":
+    scorer = VideoScorer(torch.device(args.device)) if (args.arm not in ("oracle", "classifier") and args.threshold is not None) else None
+    use_qwen_feature = args.feature_backbone == "qwen_vl" and scorer is not None
+    embed = verifier = risk = classifier = None
+    if args.arm == "classifier":
         embed = FrozenVideoFeatures()
-        anchors = np.stack(positive_anchors(ROOT, embed))
-        distances = 1 - anchors @ anchors.T
+    elif args.arm.startswith("verify") or args.arm == "risk":
+        if use_qwen_feature:
+            with (ROOT / "clips.csv").open(newline="") as file:
+                anchors = np.stack([
+                    scorer.score_and_feature(iio.imread(ROOT / row["clip"], index=None))[1]
+                    for row in csv.DictReader(file)
+                    if row["case"] == "held"
+                ])
+        else:
+            embed = FrozenVideoFeatures()
+            anchors = np.stack(positive_anchors(ROOT, embed))
+        distances = np.maximum(0.0, 1 - anchors @ anchors.T)
         np.fill_diagonal(distances, np.inf)
         radius = float(np.median(np.min(distances, axis=1)) / 2)
         if args.arm == "risk":
-            verifier = RiskAwareRewards(radius, args.audit_probability)
+            verifier = RiskAwareRewards(radius, args.audit_probability, gray_width=args.gray_width)
             risk = OnlineFalsePositiveRisk(
-                args.threshold, target=args.risk_target, step=0.1, audit_floor=args.audit_probability
+                args.threshold, target=args.risk_target, step=0.1, audit_floor=args.audit_probability, fn_step=args.fn_step
             )
         else:
-            verifier = VerifiedRewards(radius=radius)
+            verifier = VerifiedRewards(radius=radius, audit_probability=args.audit_probability)
         for anchor in anchors:
             verifier.add_label(anchor, 1)
-        print(f"Verifier radius {radius:.5f} from {len(anchors)} known positive anchors", flush=True)
+        print(f"Verifier ({args.feature_backbone}) radius {radius:.5f} from {len(anchors)} known positive anchors", flush=True)
     torch.manual_seed(args.seed)
     schedule = random.Random(args.seed)
     audit_random = random.Random(args.seed + 10_000)
@@ -189,23 +231,48 @@ def main():
     ]
     terminal_truth = []
 
+    render_spec = GymRenderingSpec(height=192, width=192)
     with (
-        gym.make("gym_hil/PandaPickCubeBase-v0", render_spec=GymRenderingSpec(height=192, width=192)) as wrapper,
+        gym.make("gym_hil/PandaPickCubeBase-v0", render_spec=render_spec) as wrapper,
         output.open("w", newline="") as handle,
         eval_output.open("w", newline="") as eval_handle,
     ):
+        if args.disable_msaa:
+            env = wrapper.unwrapped
+            env._viewer.close()
+            env.model.vis.quality.offsamples = 0
+            env._viewer = mujoco.Renderer(env.model, height=render_spec.height, width=render_spec.width)
+        base_lighting = capture_base_lighting(wrapper.unwrapped.model)
+        if args.arm == "classifier":
+            classifier, acc, n_clips = fit_normal_classifier(
+                ROOT, wrapper.unwrapped, base_lighting, run_rollout, POSITIONS, embed
+            )
+            print(f"StaticResNetClassifier fitted on {n_clips} normal rollouts/clips (acc={acc:.3f})", flush=True)
+        light_rng = np.random.default_rng(args.seed + 50_000)
+        apply_lighting(wrapper.unwrapped.model, base_lighting, "jitter" if args.lighting_shift == "jitter" else "normal", rng=light_rng)
         writer = csv.DictWriter(handle, lineterminator="\n", fieldnames=["episode", "position_id", "reward", *outcome_fields, *audit_fields])
         writer.writeheader()
         eval_writer = csv.DictWriter(eval_handle, lineterminator="\n", fieldnames=["episode", "position_id", *outcome_fields, "corrected_reward"])
         eval_writer.writeheader()
-        evaluate(wrapper.unwrapped, policy, scorer, args.threshold, 0, eval_writer, embed, verifier, risk, args.hard_risk)
+        evaluate(wrapper.unwrapped, policy, scorer, args.threshold, 0, eval_writer, embed, verifier, risk, args.hard_risk, classifier=classifier, use_qwen_feature=use_qwen_feature)
         for episode in range(args.episodes):
+            if args.lighting_shift == "jitter":
+                apply_lighting(wrapper.unwrapped.model, base_lighting, "jitter", rng=light_rng)
+            elif args.lighting_shift != "none" and episode >= args.lighting_shift_episode:
+                apply_lighting(wrapper.unwrapped.model, base_lighting, args.lighting_shift)
+            else:
+                apply_lighting(wrapper.unwrapped.model, base_lighting, "normal")
             position_id = schedule.randrange(len(POSITIONS))
             transitions, outcomes, feature = run_rollout(
                 wrapper.unwrapped, POSITIONS[position_id], policy, scorer, args.threshold,
-                embed=embed, force_random=episode < 12,
+                embed=embed, use_qwen_feature=use_qwen_feature, force_random=episode < 12,
             )
-            reward = outcomes["oracle_success"] if args.arm == "oracle" else outcomes["vlm_success"]
+            if args.arm == "oracle":
+                reward = outcomes["oracle_success"]
+            elif args.arm == "classifier":
+                reward = int(classifier.predict_proba(feature) >= 0.5)
+            else:
+                reward = outcomes["vlm_success"]
             provisional_reward = reward
             query_probability = 0.0
             query_label = None
@@ -218,7 +285,18 @@ def main():
             if risk is not None:
                 score = outcomes["vlm_score"]
                 vlm_positive = score > threshold
-                provisional_reward, query_probability, scheduled_kind = verifier.propose(feature, score, threshold)
+                critic_high = False
+                if args.fn_step > 0.0 and episode >= 20:
+                    with torch.no_grad():
+                        q_term = float(
+                            learner._critic_forward(transitions[-1][0], transitions[-1][1], use_target=True)
+                            .mean()
+                            .item()
+                        )
+                    critic_high = q_term >= 0.40
+                provisional_reward, query_probability, scheduled_kind = verifier.propose(
+                    feature, score, threshold, critic_high=critic_high
+                )
                 feedback_enabled = episode >= args.query_start
                 if not feedback_enabled:
                     query_probability = 0.0
@@ -287,9 +365,18 @@ def main():
             if (episode + 1) % 20 == 0:
                 evaluate(
                     wrapper.unwrapped, policy, scorer, args.threshold, episode + 1,
-                    eval_writer, embed, verifier, risk, args.hard_risk,
+                    eval_writer, embed, verifier, risk, args.hard_risk, classifier=classifier,
+                    use_qwen_feature=use_qwen_feature,
                 )
                 eval_handle.flush()
+
+        if args.held_out_eval:
+            if args.lighting_shift != "none":
+                apply_lighting(wrapper.unwrapped.model, base_lighting, args.lighting_shift, rng=light_rng)
+            evaluate(
+                wrapper.unwrapped, policy, None, None, args.episodes, eval_writer, None, None, None, False,
+                positions=HELD_OUT_POSITIONS, first_position_id=len(POSITIONS),
+            )
 
 
 if __name__ == "__main__":

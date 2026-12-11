@@ -1,0 +1,123 @@
+{
+  "task": "pick_cube",
+  "seed": 19,
+  "demonstrations": 14,
+  "demo_episodes": 15,
+  "rollout_episodes": 55,
+  "updates": 2750,
+  "audits": 20,
+  "raw": {
+    "tp": 5,
+    "fp": 20,
+    "fn": 0,
+    "tn": 30
+  },
+  "issued": {
+    "tp": 3,
+    "fp": 1,
+    "fn": 2,
+    "tn": 49
+  },
+  "replay": {
+    "tp": 5,
+    "fp": 0,
+    "fn": 0,
+    "tn": 50
+  },
+  "final_autonomous": {
+    "solved": 12,
+    "total": 12,
+    "details": [
+      {
+        "reset_seed": 1801,
+        "lift_cm": 11.906,
+        "terminal_success": 1,
+        "hold_steps": 17,
+        "success": 1
+      },
+      {
+        "reset_seed": 1802,
+        "lift_cm": 14.195,
+        "terminal_success": 1,
+        "hold_steps": 18,
+        "success": 1
+      },
+      {
+        "reset_seed": 1803,
+        "lift_cm": 12.919,
+        "terminal_success": 1,
+        "hold_steps": 18,
+        "success": 1
+      },
+      {
+        "reset_seed": 1804,
+        "lift_cm": 10.82,
+        "terminal_success": 1,
+        "hold_steps": 17,
+        "success": 1
+      },
+      {
+        "reset_seed": 1805,
+        "lift_cm": 12.449,
+        "terminal_success": 1,
+        "hold_steps": 18,
+        "success": 1
+      },
+      {
+        "reset_seed": 1806,
+        "lift_cm": 11.702,
+        "terminal_success": 1,
+        "hold_steps": 17,
+        "success": 1
+      },
+      {
+        "reset_seed": 1807,
+        "lift_cm": 12.594,
+        "terminal_success": 1,
+        "hold_steps": 18,
+        "success": 1
+      },
+      {
+        "reset_seed": 1808,
+        "lift_cm": 13.159,
+        "terminal_success": 1,
+        "hold_steps": 17,
+        "success": 1
+      },
+      {
+        "reset_seed": 1809,
+        "lift_cm": 14.516,
+        "terminal_success": 1,
+        "hold_steps": 18,
+        "success": 1
+      },
+      {
+        "reset_seed": 1810,
+        "lift_cm": 14.241,
+        "terminal_success": 1,
+        "hold_steps": 18,
+        "success": 1
+      },
+      {
+        "reset_seed": 1811,
+        "lift_cm": 12.642,
+        "terminal_success": 1,
+        "hold_steps": 17,
+        "success": 1
+      },
+      {
+        "reset_seed": 1812,
+        "lift_cm": 13.732,
+        "terminal_success": 1,
+        "hold_steps": 18,
+        "success": 1
+      }
+    ]
+  },
+  "independent_check": {
+    "recorded_cases_reproduced": 12,
+    "fresh_successes": 20,
+    "fresh_total": 20,
+    "fresh_both_finger_successes": 20
+  }
+}
