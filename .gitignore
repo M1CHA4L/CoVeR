@@ -5,3 +5,31 @@ __pycache__/
 *.safetensors
 Qwen3-VL-2B-Instruct
 /experiments/panda_lift/clips/
+
+# Local robot runs, checkpoints, demonstrations and telemetry
+*.pkl
+*.pt
+*.npz
+*.sqlite*
+*.mp4
+*.log
+.env
+.env.*
+!.env.example
+classifier_ckpt/
+classifier_data/
+demo_data/
+runs/
+results/real_ur7e_logs/
+results/real_ur7e_checkpoints/
+src/cover/envs/assets/ur7e/meshes/
+
+# Private evaluation frames and unresolved scoring requests
+blind_eval/
+score_pending/
+
+# Keep new experiment outputs local. Existing tracked files are unaffected.
+/results/
+*.partial
+*.egg-info/
+.pytest_cache/

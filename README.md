@@ -1,59 +1,83 @@
-# CoVeR
+# SARA
 
-Online verification and replay correction for frozen vision-language rewards. This repository contains a single-task MuJoCo pilot for sparse binary rewards. A script handles approach and grasp, and LeRobot SAC learns lift and release. The instruction asks the robot to hold the cube at least 10 cm above its starting height at the end of the rollout. The simulator checks that the final lift is greater than 10 cm and the cube-to-pinch distance is less than 5 cm.
+**Selective Auditing and Reward Adaptation for Online Robot Learning**
 
-TOPReward with Qwen3-VL 2B scores two-view clips. Frozen ResNet-10 features support positive anchors, novel-candidate queries, and negative vetoes. The simulator answers selected yes/no queries. Historical audits can revoke stale positive rewards, and an old zero can become positive after direct confirmation. Random audits support propensity-weighted threshold updates and a conservative risk monitor. An optional hard gate treats every unverified positive as a potential error.
+When a robot earns more reward, is it getting better at the task? SARA selects episodes for a yes/no success check and uses the answers to correct visual rewards during training.
 
-## Pilot results
+The project was previously called CoVeR. The Python package (`cover`), environment variables (`COVER_*`), and historical experiment identifiers keep their original names.
 
-Each run uses 80 rollouts. The verification arms share three existing successful clips.
+## How the visual SAC experiment works
 
-| Seed | Method | True successes | False positives / issued positive rewards | Simulated queries |
-| --- | --- | ---: | ---: | ---: |
-| 19 | Frozen VLM | 27 | 18/26 | 0 |
-| 19 | Previous verification and relabeling | 71 | 0/70 | 15 |
-| 19 | Adaptive verification, 10% random-audit floor | 71 | 0/70 | 11 |
-| 23 | Previous verification and relabeling | 50 | 0/50 | 15 |
-| 23 | Adaptive verification, 10% random-audit floor | 50 | 0/49 | 8 |
+1. A frozen Qwen3-VL-2B-Instruct model scores dual-camera rollout clips. Successful demonstration clips establish a task threshold. A small sample of early outcomes provides labels for the online verification head.
+2. The [auditor](src/cover/bidirectional_audit.py) ranks recent unconfirmed episodes by predicted error risk. A selected episode receives a binary success label. In simulation, the environment supplies this answer.
+3. The [verification head](src/cover/online_head_verify.py) updates from confirmed outcomes. The experiment controls whether those updates also change terminal rewards in [replay](src/cover/pixel_sac.py).
 
-At a 15% audit floor, the adaptive arm matched the previous arm on seed 19. With feedback delayed for 20 rollouts, both arms accumulated four false positives. Historical audits reduced the adaptive arm's final replay false positives to zero. One true positive was also revoked by neighborhood propagation. The separate 5% hard-gate run withheld 38 automatic rewards and reached 44 true successes. The pilot uses simulator labels and a single task; the observed error counts do not certify a 5% bound for the adaptive arm.
+**Taking control of the robot does not label the outcome.** In the visual SAC benchmark, only the overridden steps also enter the demonstration sampling pool. The head evaluates the final outcome independently. Assisted and autonomous episodes share the same audit threshold and directional relabeling rules. Autonomous evaluation excludes assisted episodes.
 
-[Learning and replay curves](experiments/panda_lift/risk_comparison.png) · [Delayed-feedback log](experiments/panda_lift/risk_19_start20_final.csv) · [Diagnostic clip metadata](experiments/panda_lift/clips.csv)
+## Setup
 
-## Reproduce
+Use a Linux environment with the LeRobot SAC and TOPReward modules, PyTorch, MuJoCo, and the vision dependencies available. The minimal package dependencies in `pyproject.toml` cover only part of the experiment stack. The original `requirements.txt` belongs to the [Panda pilot](https://github.com/M1CHA4L/CoVeR/tree/d24d95eeae17050bcc72a84c7c0df624656693e0).
 
-The experiment was run on Linux with Python 3.12 and MuJoCo EGL rendering. Use a PyTorch build supported by your GPU when running with `--device cuda`. The pinned LeRobot dependency is unmodified. The runner creates an independent SAC target encoder to match the reported pilot.
+Keep a `gym-hil` checkout alongside this repository. The three relative links in [the MuJoCo assets](src/cover/envs/assets) resolve into `../gym-hil/gym_hil/assets`. UR7e simulations also require local meshes in `src/cover/envs/assets/ur7e/meshes/`.
 
-```sh
-python3.12 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m unittest discover -s experiments/panda_lift -p 'test*verify.py'
-```
+Run commands from the project root in the prepared Python environment.
 
-Download Qwen3-VL once. The frozen ResNet-10 backbone downloads on first use if it is absent from the Hugging Face cache.
-
-```sh
-python - <<'PY'
-from huggingface_hub import snapshot_download
-
-snapshot_download(
-    "Qwen/Qwen3-VL-2B-Instruct",
-    revision="89644892e4d85e24eaac8bacfd4f463576704203",
-    local_dir="experiments/panda_lift/Qwen3-VL-2B-Instruct",
-    allow_patterns=["*.json", "*.safetensors", "*.txt", "*.jinja"],
-)
-PY
-```
-
-Generate the diagnostic clips before training. The verification arms use the three held-cube clips as positive anchors.
-
-```sh
+```bash
+python -m pip install --no-build-isolation --no-deps -e .
+export PYTHONPATH="$PWD/src:$PWD${PYTHONPATH:+:$PYTHONPATH}"
 export MUJOCO_GL=egl
-python experiments/panda_lift/record.py
-python experiments/panda_lift/compare.py risk --seed 19 --episodes 80 --threshold -15.01 --device cuda --tag rerun
-python experiments/panda_lift/compare.py risk --seed 19 --episodes 80 --threshold -15.01 --device cuda --query-start 20 --tag rerun
-python experiments/panda_lift/summarize_risk.py
+python -m unittest discover -s tests -v
 ```
 
-The `rerun` tag preserves the archived CSVs. The summary script reads the archived results. Use `--hard-risk` for the conservative release gate and `--audit-probability 0.15` for the matched-rate comparison. Run `python experiments/panda_lift/score.py` to score the generated diagnostic clips.
+For training, use a CUDA host with cached ResNet-10 weights and set `COVER_MODEL_PATH` to the local Qwen3-VL-2B-Instruct directory. See [paths.py](src/cover/paths.py) for the other cache settings. Model weights, demonstrations, probe features, and new run outputs stay local.
+
+## Run the six-arm replay study
+
+The [runner](experiments/visual_audit/run_sara_history_sac_ablation.py) uses dual-camera RLPD SAC with ten demonstrations, a 50% demonstration sampling share and no behavior cloning. Arms B–F start from a shared 12-episode prefix with six checked outcomes. Each has up to eight subsequent checks. Oracle arms are simulation controls.
+
+| Arm | Terminal reward and replay treatment |
+| --- | --- |
+| A | Simulator truth throughout training |
+| B | SARA updates future predictions only |
+| C | SARA online predictions with simulator correction of historical labels |
+| D | SARA with automatic historical relabeling |
+| E | D plus prioritized reverse replay of changed trajectories |
+| F | D plus TD weights based on reward credibility |
+
+Start with one task and one seed.
+
+```bash
+python -m experiments.visual_audit.run_sara_history_sac_ablation \
+  --task place_in_bin --seeds 251 --device cuda --episodes 100 \
+  --out results/local/bin --resume
+```
+
+Run the full grid across bin placement, cube picking, USB insertion, and cube pushing. The [launcher](scripts/visual_audit/run_history_sac.sh) runs seeds 251, 257, 263, 269, and 271 for each task. Set `COVER_PYTHON` to override its Python executable.
+
+```bash
+./scripts/visual_audit/run_history_sac.sh results/local/history
+python -m experiments.visual_audit.summarize_sara_history_ablation --root results/local/history
+```
+
+Use a separate output directory for each protocol. A completed seed is reusable with `--resume` when its configuration and source hash match. An interrupted seed starts again. Keep historical runs that excluded assisted episodes separate from the current study.
+
+## Other entry points
+
+| Study | Start here |
+| --- | --- |
+| Audit timing, ranking, and relabeling | [Paired online experiments](experiments/visual_audit/run_bidirectional_online.py) |
+| Reward-source controls | [ResNet classifier](scripts/visual_audit/run_resnet.sh) and [visual reward controls](scripts/visual_audit/run_visual.sh) |
+| Reusing demonstration anchors | [Demo anchor experiment](scripts/visual_audit/run_demo_anchors.sh) |
+| Counterfactual progress estimates | [Gain queries](experiments/visual_audit/run_gain_query_online.py) and [localized queries](experiments/visual_audit/run_localized_gain_online.py) |
+| Interactive MuJoCo and SpaceMouse | [USB simulator](scripts/run_hilserl_usb_sim.sh) and [UR7e simulator](scripts/run_ur7e_sim_test.sh) |
+| UR7e HiL-SERL integration | [Setup and shadow-mode checks](experiments/real_ur7e/README.md) |
+| Offline benchmarks | [RoboRewardBench](experiments/roborewardbench) and [simulation controls](experiments/benchmarks) |
+
+For the paired audit study, `gated_autonomous_only` restricts query candidates to autonomous episodes. The older `*_with_interventions` names now alias the inclusive defaults. Use `gated_confirmed` to restrict post-prefix replay writes to directly confirmed episodes.
+
+```bash
+python -m experiments.visual_audit.run_bidirectional_online \
+  --task usb_insertion --seeds 277 --cutoff-source demo_anchors \
+  --arms error_risk_gated gated_confirmed gated_autonomous_only cf_gain_gated \
+  --risk-threshold 0.35 --relabel-mode directional --out results/local/usb_insertion --resume
+```

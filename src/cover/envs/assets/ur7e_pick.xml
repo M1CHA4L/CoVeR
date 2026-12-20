@@ -1,0 +1,35 @@
+<mujoco model="UR7e Tabletop Pick Cube">
+  <include file="ur7e.xml"/>
+  <option timestep=".002" integrator="implicitfast"/>
+  <statistic center="0 .48 .14" extent=".65"/>
+  <visual>
+    <headlight ambient=".38 .38 .38" diffuse=".45 .45 .45"/>
+    <quality offsamples="0" shadowsize="2048"/>
+    <map znear=".003"/>
+  </visual>
+  <asset>
+    <texture name="table_grid" type="2d" builtin="checker" width="512" height="512" rgb1=".78 .79 .81" rgb2=".70 .72 .75"/>
+    <material name="table_mat" texture="table_grid" texrepeat="6 6" texuniform="true" reflectance="0.02" specular="0.15"/>
+    <material name="cube_purple" rgba=".58 .20 .75 1" specular=".25" shininess=".3"/>
+  </asset>
+  <worldbody>
+    <geom name="floor" type="plane" size="2 2 .02" material="table_mat" friction="1.0 0.005 0.0001"/>
+    <light pos=".25 .65 .85" dir="-.2 -.2 -1" diffuse=".85 .85 .82" specular=".2 .2 .2" castshadow="true"/>
+    <light pos="-.35 .30 .65" dir=".2 .2 -1" diffuse=".40 .42 .45" castshadow="false"/>
+
+    <body name="ws_center" mocap="true" pos="0 .48 .06">
+      <geom type="sphere" size=".001" contype="0" conaffinity="0" rgba="0 0 0 0"/>
+    </body>
+    <camera name="front" pos="0 .92 .40" mode="targetbody" target="ws_center" fovy="40"/>
+    <camera name="side" pos="-.44 .48 .30" mode="targetbody" target="ws_center" fovy="40"/>
+
+    <body name="block" pos="0 .48 .02">
+      <freejoint name="block"/>
+      <geom name="block" type="box" size=".02 .02 .02" mass="0.08" material="cube_purple"
+            friction="1.6 0.008 0.0001" solref=".006 1" solimp=".97 .995 .0002"/>
+    </body>
+  </worldbody>
+  <sensor>
+    <framepos name="block_pos" objtype="geom" objname="block"/>
+  </sensor>
+</mujoco>

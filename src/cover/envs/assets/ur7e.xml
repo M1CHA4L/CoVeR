@@ -1,0 +1,331 @@
+<mujoco model="ur7e">
+  <compiler angle="radian" autolimits="true"/>
+
+  <default>
+    <default class="ur7e">
+      <joint armature="0.1" damping="1.0" axis="0 0 1"/>
+      <default class="ur7e/visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+      </default>
+      <default class="ur7e/collision">
+        <geom type="mesh" group="3"/>
+      </default>
+      <site size="0.001" rgba="0.5 0.5 0.5 0.3" group="4"/>
+    </default>
+
+    <default class="2f85">
+      <mesh scale="0.001 0.001 0.001"/>
+      <general biastype="affine"/>
+      <site type="sphere" rgba="0.9 0.9 0.9 1" size="0.005" group="4"/>
+      <joint axis="1 0 0"/>
+      <default class="driver">
+        <joint range="0 0.8" armature="0.005" damping="0.1" solimplimit="0.95 0.99 0.001" solreflimit="0.005 1"/>
+      </default>
+      <default class="follower">
+        <joint range="-0.872664 0.872664" pos="0 -0.018 0.0065" solimplimit="0.95 0.99 0.001" solreflimit="0.005 1"/>
+      </default>
+      <default class="spring_link">
+        <joint range="-0.29670597283 0.8" stiffness="0.05" springref="2.62" damping="0.00125"/>
+      </default>
+      <default class="coupler">
+        <joint range="-1.57 0" solimplimit="0.95 0.99 0.001" solreflimit="0.005 1"/>
+      </default>
+      <default class="2f85/visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+      </default>
+      <default class="2f85/collision">
+        <geom type="mesh" group="3"/>
+        <default class="pad_box1">
+          <geom mass="0" type="box" pos="0 -0.0026 0.028125" size="0.011 0.004 0.009375" friction="0.7"
+            solimp="0.95 0.99 0.001" solref="0.004 1" priority="1" rgba="0.55 0.55 0.55 1"/>
+        </default>
+        <default class="pad_box2">
+          <geom mass="0" type="box" pos="0 -0.0026 0.009375" size="0.011 0.004 0.009375" friction="0.6"
+            solimp="0.95 0.99 0.001" solref="0.004 1" priority="1" rgba="0.45 0.45 0.45 1"/>
+        </default>
+      </default>
+    </default>
+  </default>
+
+  <asset>
+    <!-- Official UR e-Series materials -->
+    <material name="ur_blue" rgba="0.490 0.678 0.800 1" specular="0.4" shininess="0.3"/>
+    <material name="ur_joint_grey" rgba="0.278 0.278 0.278 1" specular="0.3" shininess="0.3"/>
+    <material name="ur_link_grey" rgba="0.820 0.820 0.820 1" specular="0.5" shininess="0.4"/>
+    <material name="ur_black" rgba="0.149 0.149 0.149 1" specular="0.2" shininess="0.2"/>
+
+    <!-- Robotiq 2F-85 materials -->
+    <material name="metal" rgba="0.58 0.58 0.58 1"/>
+    <material name="silicone" rgba="0.1882 0.1882 0.1882 1"/>
+    <material name="gray" rgba="0.4627 0.4627 0.4627 1"/>
+    <material name="black" rgba="0.149 0.149 0.149 1"/>
+
+    <!-- Official UR7e / UR5e collision meshes -->
+    <mesh name="ur_base_c" file="ur7e/meshes/base_c.stl"/>
+    <mesh name="ur_shoulder_c" file="ur7e/meshes/shoulder_c.stl"/>
+    <mesh name="ur_upperarm_c" file="ur7e/meshes/upperarm_c.stl"/>
+    <mesh name="ur_forearm_c" file="ur7e/meshes/forearm_c.stl"/>
+    <mesh name="ur_wrist1_c" file="ur7e/meshes/wrist1_c.stl"/>
+    <mesh name="ur_wrist2_c" file="ur7e/meshes/wrist2_c.stl"/>
+    <mesh name="ur_wrist3_c" file="ur7e/meshes/wrist3_c.stl"/>
+
+    <!-- Official UR7e / UR5e visual meshes (per-material split) -->
+    <mesh name="ur_base_Black" file="ur7e/meshes/base_Black.obj"/>
+    <mesh name="ur_base_JointGrey" file="ur7e/meshes/base_JointGrey.obj"/>
+
+    <mesh name="ur_shoulder_Black" file="ur7e/meshes/shoulder_Black.obj"/>
+    <mesh name="ur_shoulder_JointGrey" file="ur7e/meshes/shoulder_JointGrey.obj"/>
+    <mesh name="ur_shoulder_URBlue" file="ur7e/meshes/shoulder_URBlue.obj"/>
+
+    <mesh name="ur_upperarm_Black" file="ur7e/meshes/upperarm_Black.obj"/>
+    <mesh name="ur_upperarm_JointGrey" file="ur7e/meshes/upperarm_JointGrey.obj"/>
+    <mesh name="ur_upperarm_LinkGrey" file="ur7e/meshes/upperarm_LinkGrey.obj"/>
+    <mesh name="ur_upperarm_URBlue" file="ur7e/meshes/upperarm_URBlue.obj"/>
+
+    <mesh name="ur_forearm_Black" file="ur7e/meshes/forearm_Black.obj"/>
+    <mesh name="ur_forearm_JointGrey" file="ur7e/meshes/forearm_JointGrey.obj"/>
+    <mesh name="ur_forearm_LinkGrey" file="ur7e/meshes/forearm_LinkGrey.obj"/>
+    <mesh name="ur_forearm_URBlue" file="ur7e/meshes/forearm_URBlue.obj"/>
+
+    <mesh name="ur_wrist1_Black" file="ur7e/meshes/wrist1_Black.obj"/>
+    <mesh name="ur_wrist1_JointGrey" file="ur7e/meshes/wrist1_JointGrey.obj"/>
+    <mesh name="ur_wrist1_URBlue" file="ur7e/meshes/wrist1_URBlue.obj"/>
+
+    <mesh name="ur_wrist2_Black" file="ur7e/meshes/wrist2_Black.obj"/>
+    <mesh name="ur_wrist2_JointGrey" file="ur7e/meshes/wrist2_JointGrey.obj"/>
+    <mesh name="ur_wrist2_URBlue" file="ur7e/meshes/wrist2_URBlue.obj"/>
+
+    <mesh name="ur_wrist3_LinkGrey" file="ur7e/meshes/wrist3_LinkGrey.obj"/>
+
+    <!-- Robotiq 2F-85 meshes -->
+    <mesh class="2f85" file="robotiq_2f85/meshes/base_mount.stl"/>
+    <mesh class="2f85" file="robotiq_2f85/meshes/base.stl"/>
+    <mesh class="2f85" file="robotiq_2f85/meshes/driver.stl"/>
+    <mesh class="2f85" file="robotiq_2f85/meshes/coupler.stl"/>
+    <mesh class="2f85" file="robotiq_2f85/meshes/follower.stl"/>
+    <mesh class="2f85" file="robotiq_2f85/meshes/pad.stl"/>
+    <mesh class="2f85" file="robotiq_2f85/meshes/silicone_pad.stl"/>
+    <mesh class="2f85" file="robotiq_2f85/meshes/spring_link.stl"/>
+  </asset>
+
+  <worldbody>
+    <body name="base_link" childclass="ur7e">
+      <body name="base_link_inertia" quat="0 0 0 1">
+        <inertial mass="4.0" pos="0 0 0" diaginertia="0.00443333156 0.00443333156 0.0072"/>
+        <geom class="ur7e/visual" mesh="ur_base_Black" material="ur_black" quat="0 0 0 1"/>
+        <geom class="ur7e/visual" mesh="ur_base_JointGrey" material="ur_joint_grey" quat="0 0 0 1"/>
+        <geom class="ur7e/collision" mesh="ur_base_c" quat="0 0 0 1"/>
+
+        <body name="shoulder_link" pos="0 0 0.1625">
+          <inertial mass="3.761" pos="0 -0.00193 -0.02561"
+            fullinertia="0.00700210 0.00657286 0.00648091 0.00001053 0.00000073 -0.00049994"/>
+          <joint name="shoulder_pan_joint" range="-6.2831853 6.2831853"/>
+          <site name="shoulder_pan_site"/>
+          <geom class="ur7e/visual" mesh="ur_shoulder_Black" material="ur_black" quat="0 0 0 1"/>
+          <geom class="ur7e/visual" mesh="ur_shoulder_JointGrey" material="ur_joint_grey" quat="0 0 0 1"/>
+          <geom class="ur7e/visual" mesh="ur_shoulder_URBlue" material="ur_blue" quat="0 0 0 1"/>
+          <geom class="ur7e/collision" mesh="ur_shoulder_c" quat="0 0 0 1"/>
+
+          <body name="upper_arm_link" pos="0 0 0" quat="0.7071068 0.7071068 0 0">
+            <inertial mass="8.058" pos="-0.2125 0 0.11336"
+              fullinertia="0.01505885 0.33388086 0.33247207 -0.00005400 0.00000563 -0.00000181"/>
+            <joint name="shoulder_lift_joint" range="-6.2831853 6.2831853"/>
+            <site name="shoulder_lift_site"/>
+            <geom class="ur7e/visual" mesh="ur_upperarm_Black" material="ur_black" pos="0 0 0.138" quat="0.5 0.5 -0.5 -0.5"/>
+            <geom class="ur7e/visual" mesh="ur_upperarm_JointGrey" material="ur_joint_grey" pos="0 0 0.138" quat="0.5 0.5 -0.5 -0.5"/>
+            <geom class="ur7e/visual" mesh="ur_upperarm_LinkGrey" material="ur_link_grey" pos="0 0 0.138" quat="0.5 0.5 -0.5 -0.5"/>
+            <geom class="ur7e/visual" mesh="ur_upperarm_URBlue" material="ur_blue" pos="0 0 0.138" quat="0.5 0.5 -0.5 -0.5"/>
+            <geom class="ur7e/collision" mesh="ur_upperarm_c" pos="0 0 0.138" quat="0.5 0.5 -0.5 -0.5"/>
+
+            <body name="forearm_link" pos="-0.425 0 0">
+              <inertial mass="2.846" pos="-0.2422 0 0.0265"
+                fullinertia="0.00399632 0.07879254 0.07848510 -0.00001365 0.00137272 -0.00000660"/>
+              <joint name="elbow_joint" range="-3.1415927 3.1415927"/>
+              <site name="elbow_site"/>
+              <geom class="ur7e/visual" mesh="ur_forearm_Black" material="ur_black" pos="0 0 0.007" quat="0.5 0.5 -0.5 -0.5"/>
+              <geom class="ur7e/visual" mesh="ur_forearm_JointGrey" material="ur_joint_grey" pos="0 0 0.007" quat="0.5 0.5 -0.5 -0.5"/>
+              <geom class="ur7e/visual" mesh="ur_forearm_LinkGrey" material="ur_link_grey" pos="0 0 0.007" quat="0.5 0.5 -0.5 -0.5"/>
+              <geom class="ur7e/visual" mesh="ur_forearm_URBlue" material="ur_blue" pos="0 0 0.007" quat="0.5 0.5 -0.5 -0.5"/>
+              <geom class="ur7e/collision" mesh="ur_forearm_c" pos="0 0 0.007" quat="0.5 0.5 -0.5 -0.5"/>
+
+              <body name="wrist_1_link" pos="-0.3922 0 0.1333">
+                <inertial mass="1.37" pos="0 -0.01634 -0.0018"
+                  fullinertia="0.00165491 0.00126279 0.00135962 0.00000438 -0.00000282 -0.00010157"/>
+                <joint name="wrist_1_joint" range="-6.2831853 6.2831853"/>
+                <site name="wrist_1_site"/>
+                <geom class="ur7e/visual" mesh="ur_wrist1_Black" material="ur_black" pos="0 0 -0.127" quat="0.7071068 0.7071068 0 0"/>
+                <geom class="ur7e/visual" mesh="ur_wrist1_JointGrey" material="ur_joint_grey" pos="0 0 -0.127" quat="0.7071068 0.7071068 0 0"/>
+                <geom class="ur7e/visual" mesh="ur_wrist1_URBlue" material="ur_blue" pos="0 0 -0.127" quat="0.7071068 0.7071068 0 0"/>
+                <geom class="ur7e/collision" mesh="ur_wrist1_c" pos="0 0 -0.127" quat="0.7071068 0.7071068 0 0"/>
+
+                <body name="wrist_2_link" pos="0 -0.0997 0" quat="0.7071068 0.7071068 0 0">
+                  <inertial mass="1.3" pos="0 0.01634 -0.0018"
+                    fullinertia="0.00135617 0.00096614 0.00127827 0.00000444 0.00000274 0.00005048"/>
+                  <joint name="wrist_2_joint" range="-6.2831853 6.2831853"/>
+                  <site name="wrist_2_site"/>
+                  <geom class="ur7e/visual" mesh="ur_wrist2_Black" material="ur_black" pos="0 0 -0.0997"/>
+                  <geom class="ur7e/visual" mesh="ur_wrist2_JointGrey" material="ur_joint_grey" pos="0 0 -0.0997"/>
+                  <geom class="ur7e/visual" mesh="ur_wrist2_URBlue" material="ur_blue" pos="0 0 -0.0997"/>
+                  <geom class="ur7e/collision" mesh="ur_wrist2_c" pos="0 0 -0.0997"/>
+
+                  <body name="wrist_3_link" pos="0 0.0996 0" quat="0.7071068 -0.7071068 0 0">
+                    <inertial mass="0.365" pos="0 0 -0.001159"
+                      fullinertia="0.00018694 0.00018908 0.00025756 0.00000006 -0.00000017 -0.00000092"/>
+                    <joint name="wrist_3_joint" range="-6.2831853 6.2831853"/>
+                    <site name="wrist_3_site"/>
+                    <geom class="ur7e/visual" mesh="ur_wrist3_LinkGrey" material="ur_link_grey" pos="0 0 -0.0989" quat="0.7071068 0.7071068 0 0"/>
+                    <geom class="ur7e/collision" mesh="ur_wrist3_c" pos="0 0 -0.0989" quat="0.7071068 0.7071068 0 0"/>
+
+                    <!-- Tool flange + Robotiq 2F-85 -->
+                    <site name="attachment_site"/>
+                    <body name="base_mount" quat="-1 0 0 1" childclass="2f85">
+                      <geom class="2f85/visual" mesh="base_mount" material="black"/>
+                      <geom class="2f85/collision" mesh="base_mount"/>
+                      <body name="base" pos="0 0 0.0038" quat="1 0 0 -1">
+                        <inertial mass="0.777441" pos="0 -2.70394e-05 0.0354675" quat="1 -0.00152849 0 0"
+                          diaginertia="0.000260285 0.000225381 0.000152708"/>
+                        <geom class="2f85/visual" mesh="base" material="black"/>
+                        <geom class="2f85/collision" mesh="base"/>
+                        <site name="pinch" pos="0 0 0.145"/>
+                        <body name="right_driver" pos="0 0.0306011 0.054904">
+                          <inertial mass="0.00899563" pos="2.96931e-12 0.0177547 0.00107314"
+                            quat="0.681301 0.732003 0 0" diaginertia="1.72352e-06 1.60906e-06 3.22006e-07"/>
+                          <joint name="right_driver_joint" class="driver"/>
+                          <geom class="2f85/visual" mesh="driver" material="gray"/>
+                          <geom class="2f85/collision" mesh="driver"/>
+                          <body name="right_coupler" pos="0 0.0315 -0.0041">
+                            <inertial mass="0.0140974" pos="0 0.00301209 0.0232175"
+                              quat="0.705636 -0.0455904 0.0455904 0.705636"
+                              diaginertia="4.16206e-06 3.52216e-06 8.88131e-07"/>
+                            <joint name="right_coupler_joint" class="coupler"/>
+                            <geom class="2f85/visual" mesh="coupler" material="black"/>
+                            <geom class="2f85/collision" mesh="coupler"/>
+                          </body>
+                        </body>
+                        <body name="right_spring_link" pos="0 0.0132 0.0609">
+                          <inertial mass="0.0221642" pos="-8.65005e-09 0.0181624 0.0212658"
+                            quat="0.663403 -0.244737 0.244737 0.663403"
+                            diaginertia="8.96853e-06 6.71733e-06 2.63931e-06"/>
+                          <joint name="right_spring_link_joint" class="spring_link"/>
+                          <geom class="2f85/visual" mesh="spring_link" material="black"/>
+                          <geom class="2f85/collision" mesh="spring_link"/>
+                          <body name="right_follower" pos="0 0.055 0.0375">
+                            <inertial mass="0.0125222" pos="0 -0.011046 0.0124786" quat="1 0.1664 0 0"
+                              diaginertia="2.67415e-06 2.4559e-06 6.02031e-07"/>
+                            <joint name="right_follower_joint" class="follower"/>
+                            <geom class="2f85/visual" mesh="follower" material="black"/>
+                            <geom class="2f85/collision" mesh="follower"/>
+                            <body name="right_pad" pos="0 -0.0189 0.01352">
+                              <geom class="pad_box1" name="right_pad1"/>
+                              <geom class="pad_box2" name="right_pad2"/>
+                              <inertial mass="0.0035" pos="0 -0.0025 0.0185" quat="0.707107 0 0 0.707107"
+                                diaginertia="4.73958e-07 3.64583e-07 1.23958e-07"/>
+                              <geom class="2f85/visual" mesh="pad"/>
+                              <body name="right_silicone_pad">
+                                <geom class="2f85/visual" mesh="silicone_pad" material="black"/>
+                              </body>
+                            </body>
+                          </body>
+                        </body>
+                        <body name="left_driver" pos="0 -0.0306011 0.054904" quat="0 0 0 1">
+                          <inertial mass="0.00899563" pos="0 0.0177547 0.00107314" quat="0.681301 0.732003 0 0"
+                            diaginertia="1.72352e-06 1.60906e-06 3.22006e-07"/>
+                          <joint name="left_driver_joint" class="driver"/>
+                          <geom class="2f85/visual" mesh="driver" material="gray"/>
+                          <geom class="2f85/collision" mesh="driver"/>
+                          <body name="left_coupler" pos="0 0.0315 -0.0041">
+                            <inertial mass="0.0140974" pos="0 0.00301209 0.0232175"
+                              quat="0.705636 -0.0455904 0.0455904 0.705636"
+                              diaginertia="4.16206e-06 3.52216e-06 8.88131e-07"/>
+                            <joint name="left_coupler_joint" class="coupler"/>
+                            <geom class="2f85/visual" mesh="coupler" material="black"/>
+                            <geom class="2f85/collision" mesh="coupler"/>
+                          </body>
+                        </body>
+                        <body name="left_spring_link" pos="0 -0.0132 0.0609" quat="0 0 0 1">
+                          <inertial mass="0.0221642" pos="-8.65005e-09 0.0181624 0.0212658"
+                            quat="0.663403 -0.244737 0.244737 0.663403"
+                            diaginertia="8.96853e-06 6.71733e-06 2.63931e-06"/>
+                          <joint name="left_spring_link_joint" class="spring_link"/>
+                          <geom class="2f85/visual" mesh="spring_link" material="black"/>
+                          <geom class="2f85/collision" mesh="spring_link"/>
+                          <body name="left_follower" pos="0 0.055 0.0375">
+                            <inertial mass="0.0125222" pos="0 -0.011046 0.0124786" quat="1 0.1664 0 0"
+                              diaginertia="2.67415e-06 2.4559e-06 6.02031e-07"/>
+                            <joint name="left_follower_joint" class="follower"/>
+                            <geom class="2f85/visual" mesh="follower" material="black"/>
+                            <geom class="2f85/collision" mesh="follower"/>
+                            <body name="left_pad" pos="0 -0.0189 0.01352">
+                              <geom class="pad_box1" name="left_pad1"/>
+                              <geom class="pad_box2" name="left_pad2"/>
+                              <inertial mass="0.0035" pos="0 -0.0025 0.0185" quat="1 0 0 1"
+                                diaginertia="4.73958e-07 3.64583e-07 1.23958e-07"/>
+                              <geom class="2f85/visual" mesh="pad"/>
+                              <body name="left_silicone_pad">
+                                <geom class="2f85/visual" mesh="silicone_pad" material="black"/>
+                              </body>
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <contact>
+    <exclude body1="base_link_inertia" body2="shoulder_link"/>
+    <exclude body1="shoulder_link" body2="upper_arm_link"/>
+    <exclude body1="upper_arm_link" body2="forearm_link"/>
+    <exclude body1="forearm_link" body2="wrist_1_link"/>
+    <exclude body1="wrist_1_link" body2="wrist_2_link"/>
+    <exclude body1="wrist_2_link" body2="wrist_3_link"/>
+    <exclude body1="wrist_3_link" body2="base_mount"/>
+    <exclude body1="wrist_3_link" body2="base"/>
+    <exclude body1="base_mount" body2="base"/>
+    <exclude body1="base" body2="left_driver"/>
+    <exclude body1="base" body2="right_driver"/>
+    <exclude body1="base" body2="left_spring_link"/>
+    <exclude body1="base" body2="right_spring_link"/>
+    <exclude body1="right_coupler" body2="right_follower"/>
+    <exclude body1="left_coupler" body2="left_follower"/>
+  </contact>
+
+  <tendon>
+    <fixed name="split">
+      <joint joint="right_driver_joint" coef="0.5"/>
+      <joint joint="left_driver_joint" coef="0.5"/>
+    </fixed>
+  </tendon>
+
+  <equality>
+    <connect anchor="0 0 0" body1="right_follower" body2="right_coupler" solimp="0.95 0.99 0.001" solref="0.005 1"/>
+    <connect anchor="0 0 0" body1="left_follower" body2="left_coupler" solimp="0.95 0.99 0.001" solref="0.005 1"/>
+    <joint joint1="right_driver_joint" joint2="left_driver_joint" polycoef="0 1 0 0 0" solimp="0.95 0.99 0.001"
+      solref="0.005 1"/>
+  </equality>
+
+  <actuator>
+    <motor class="ur7e" name="shoulder_pan_actuator" joint="shoulder_pan_joint" ctrlrange="-150 150"/>
+    <motor class="ur7e" name="shoulder_lift_actuator" joint="shoulder_lift_joint" ctrlrange="-150 150"/>
+    <motor class="ur7e" name="elbow_actuator" joint="elbow_joint" ctrlrange="-150 150"/>
+    <motor class="ur7e" name="wrist_1_actuator" joint="wrist_1_joint" ctrlrange="-28 28"/>
+    <motor class="ur7e" name="wrist_2_actuator" joint="wrist_2_joint" ctrlrange="-28 28"/>
+    <motor class="ur7e" name="wrist_3_actuator" joint="wrist_3_joint" ctrlrange="-28 28"/>
+    <general class="2f85" name="fingers_actuator" tendon="split" forcerange="-5 5" ctrlrange="0 255"
+      gainprm="0.3137255 0 0" biasprm="0 -100 -10"/>
+  </actuator>
+
+  <sensor>
+    <framepos name="2f85/pinch_pos" objtype="site" objname="pinch"/>
+    <framequat name="2f85/pinch_quat" objtype="site" objname="pinch"/>
+    <framelinvel name="2f85/pinch_vel" objtype="site" objname="pinch"/>
+    <frameangvel name="2f85/pinch_angvel" objtype="site" objname="pinch"/>
+  </sensor>
+</mujoco>

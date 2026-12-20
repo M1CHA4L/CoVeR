@@ -1,0 +1,35 @@
+<mujoco model="Tabletop Pick Cube">
+  <include file="panda.xml"/>
+  <option timestep=".002" integrator="implicitfast"/>
+  <statistic center=".48 0 .12" extent=".55"/>
+  <visual>
+    <headlight ambient=".38 .38 .38" diffuse=".45 .45 .45"/>
+    <quality offsamples="0" shadowsize="2048"/>
+    <map znear=".003"/>
+  </visual>
+  <asset>
+    <texture name="table_grid" type="2d" builtin="checker" width="512" height="512" rgb1=".78 .79 .81" rgb2=".70 .72 .75"/>
+    <material name="table_mat" texture="table_grid" texrepeat="6 6" texuniform="true" reflectance="0.02" specular="0.15"/>
+    <material name="cube_purple" rgba=".58 .20 .75 1" specular=".25" shininess=".3"/>
+  </asset>
+  <worldbody>
+    <geom name="floor" type="plane" size="2 2 .02" material="table_mat" friction="1.0 0.005 0.0001"/>
+    <light pos=".65 -.25 .75" dir="-.15 .25 -1" diffuse=".85 .85 .82" specular=".2 .2 .2" castshadow="true"/>
+    <light pos=".30 .35 .55" dir=".2 -.3 -1" diffuse=".40 .42 .45" castshadow="false"/>
+
+    <body name="ws_center" mocap="true" pos=".48 0 .06">
+      <geom type="sphere" size=".001" contype="0" conaffinity="0" rgba="0 0 0 0"/>
+    </body>
+    <camera name="front" pos=".88 0 .36" mode="targetbody" target="ws_center" fovy="38"/>
+    <camera name="side" pos=".48 -.42 .28" mode="targetbody" target="ws_center" fovy="38"/>
+
+    <body name="block" pos=".48 0 .02">
+      <freejoint name="block"/>
+      <geom name="block" type="box" size=".02 .02 .02" mass="0.08" material="cube_purple"
+            friction="1.6 0.008 0.0001" solref=".006 1" solimp=".97 .995 .0002"/>
+    </body>
+  </worldbody>
+  <sensor>
+    <framepos name="block_pos" objtype="geom" objname="block"/>
+  </sensor>
+</mujoco>
